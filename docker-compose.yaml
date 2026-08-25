@@ -1,0 +1,26 @@
+# NOTE: relative paths yahan is file ki location se resolve hote hain,
+# isliye ../.. = repo root
+services:
+  pio:
+    container_name: embedded-pio
+    build:
+      context: ../..
+      dockerfile: infra/local-docker/Dockerfile
+      args:
+        USER_ID: ${USER_ID:-1000}
+        GROUP_ID: ${GROUP_ID:-1000}
+    environment:
+      # Kaunsa board build karna hai - repo root ki .env file se aata hai
+      - PLATFORMIO_DEFAULT_ENVS=${PIO_ENV:-esp01_usb}
+      # OTA target IP (sirf esp01_ota env ke liye)
+      - ESP_IP=${ESP_IP:-}
+    volumes:
+      - ../..:/project
+      - pio-cache:/pio
+    working_dir: /project
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+volumes:
+  pio-cache:

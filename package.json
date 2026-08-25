@@ -1,0 +1,28 @@
+{
+  "name": "embedded-learning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Embedded systems learning - portable across Windows, macOS, Linux and multiple boards",
+  "scripts": {
+    "dev:up": "docker compose -f infra/local-docker/docker-compose.yaml up -d --remove-orphans",
+    "dev:down": "docker compose -f infra/local-docker/docker-compose.yaml down --remove-orphans",
+    "dev:restart": "docker compose -f infra/local-docker/docker-compose.yaml restart",
+    "dev:shell": "docker compose -f infra/local-docker/docker-compose.yaml exec pio bash",
+    "dev:logs": "docker compose -f infra/local-docker/docker-compose.yaml logs -f",
+    "dev:rebuild": "docker compose -f infra/local-docker/docker-compose.yaml down --remove-orphans && docker compose -f infra/local-docker/docker-compose.yaml build && docker compose -f infra/local-docker/docker-compose.yaml up -d --remove-orphans && docker image prune -f",
+    "dev:nuke": "docker compose -f infra/local-docker/docker-compose.yaml down -v --remove-orphans",
+
+    "build": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio run",
+    "build:all": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio run -e esp01_usb -e nodemcu -e esp32_dev -e uno",
+    "build:clean": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio run -t clean",
+    "build:verbose": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio run -v",
+    "boards:list": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio project config",
+    "deps:list": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio pkg list",
+
+    "flash": "python -m esptool --port %PORT% --baud 115200 write_flash 0x0 .pio/build/%PIO_ENV%/firmware.bin",
+    "flash:ota": "docker compose -f infra/local-docker/docker-compose.yaml exec pio pio run -e esp01_ota -t upload",
+    "monitor": "python -m platformio device monitor --port %PORT% --baud 115200",
+    "chip:info": "python -m esptool --port %PORT% flash_id",
+    "chip:erase": "python -m esptool --port %PORT% erase_flash"
+  }
+}
