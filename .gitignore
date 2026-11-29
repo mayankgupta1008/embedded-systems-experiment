@@ -68,3 +68,13 @@ vcpkg_installed/
 Testing/
 .cache/
 .serena/
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# local secrets
+.env
+
+.megamemory/
