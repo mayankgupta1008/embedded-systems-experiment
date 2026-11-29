@@ -39,8 +39,15 @@ pio device monitor          # serial log, 115200
 pio device list             # port dikhta nahi? yeh chalao
 ```
 
-npm wrapper bhi hai agar chhote naam chahiye: `npm run build`, `npm run flash`,
-`npm run monitor`.
+Chhote naam chahiye to `make` (Makefile wahi `pio` commands chalata hai):
+
+```bash
+make                        # build
+make flash                  # build + flash
+make monitor                # serial log
+make help                   # saare commands
+make flash ENV=esp32_dev    # ek baar ke liye dusra board
+```
 
 ## Board switch
 
@@ -48,7 +55,7 @@ npm wrapper bhi hai agar chhote naam chahiye: `npm run build`, `npm run flash`,
 
 ```ini
 [platformio]
-default_envs = esp01_usb
+default_envs = nodemcu
 ```
 
 Available: `esp01_usb` `esp01_ota` `nodemcu` `esp32_dev` `uno`
@@ -100,18 +107,16 @@ Pehla flash USB se hi hoga. Uske baad:
 pio run -e esp01_ota -t upload --upload-port 192.168.1.50
 ```
 
-## Docker (optional)
+## Folder structure
 
-Clean-room build ke liye — CI jaisa, host ka pio version matter nahi karta.
-Flash/monitor **iske through nahi hote**: Docker Desktop mac aur Windows pe USB
-serial pass nahi karta.
+Standard PlatformIO layout — `pio project init` bhi yahi banata hai
+([docs](https://docs.platformio.org/en/latest/core/userguide/project/cmd_init.html)):
 
-```bash
-npm run docker:up       # container khada karo
-npm run docker:build    # saare envs compile - CI check
-npm run docker:shell    # andar ghusna ho to
-npm run docker:nuke     # cache tak saaf
-```
-
-Repo container mein read-only mount hota hai, build output named volume mein
-jata hai — host tree pe koi file nahi likhi jati.
+| Path | Kya hai |
+| --- | --- |
+| `platformio.ini` | Project config: boards, flags |
+| `src/` | Apna code (`main.cpp`) |
+| `include/` | Header files (`.h`) jo `src/` ke files share karte hain |
+| `lib/` | Apni private libraries, har library alag folder mein (`lib/Led/`, `lib/Timer/`) |
+| `test/` | Tests (PlatformIO Test Runner) |
+| `.pio/` | Build output — khud banta hai, git mein nahi jata |
