@@ -49,6 +49,19 @@ make help                   # saare commands
 make flash ENV=esp32_dev    # ek baar ke liye dusra board
 ```
 
+## Wi-Fi setup (ek baar)
+
+Wi-Fi ka naam/password `include/secrets.h` mein jata hai. Ye file `.gitignore`
+mein hai — GitHub pe kabhi nahi jaati.
+
+```bash
+cp include/secrets.example.h include/secrets.h   # phir apna WIFI_SSID / WIFI_PASS daalo
+make flash                                       # build + flash
+make monitor                                     # IP address yahan print hoga
+```
+
+Browser mein `http://<woh-IP>/` kholo (same Wi-Fi pe) → "hello from my ESP8266".
+
 ## Board switch
 
 `platformio.ini` ke top pe:
@@ -81,8 +94,8 @@ build_flags =
     -DLED_ACTIVE_LOW=0
 ```
 
-`src/main.cpp` ko chhune ki zaroorat nahi - wo `LED_PIN`, `LED_ACTIVE_LOW` aur
-`BOARD_*` flags se hi chalta hai.
+Note: `src/main.cpp` abhi ESP8266-only hai (`ESP8266WiFi.h` sirf ESP8266 core
+mein aata hai).
 
 ## ESP-01 flash karne ka jugaad
 
