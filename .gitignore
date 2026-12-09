@@ -80,3 +80,4 @@ secrets.h
 .megamemory/
 # Wi-Fi credentials (copy include/secrets.example.h -> include/secrets.h)
 include/secrets.h
+.playwright-mcp/
