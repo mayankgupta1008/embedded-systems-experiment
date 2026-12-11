@@ -1,135 +1,64 @@
-# embedded-systems-experiment
+# photodrive
 
-Portable firmware playground. Same repo, same commands on Windows, macOS, Linux.
-Board pick karna = `platformio.ini` mein ek line.
+Apna WiFi photo drive: ESP32-S3 + microSD card. Phone/laptop se photos WiFi pe upload (WebDAV),
+aur optional Tailscale se ghar ke bahar se bhi. Firmware khud ka hai: Arduino core 3.3 on ESP-IDF 5.5
+([pioarduino](https://github.com/pioarduino/platform-espressif32)), PlatformIO se build.
+
+## Hardware
+
+- Edgehax S3-PRO (ESP32-S3 N16R8: 16MB flash, 8MB PSRAM), onboard microSD slot (SPI: CS 10, MOSI 11, SCK 12, MISO 13)
+- FAT32 microSD card. Firmware card ko kabhi format nahi karta.
+- Power: USB charger ya power bank
 
 ## Setup (ek baar)
 
-PlatformIO khud apne compiler, toolchain aur python venv le aata hai, isliye
-host pe iske alawa kuch install nahi karna:
-
 ```bash
-pipx install platformio     # ya: pip install --user platformio
-pio --version
+pipx install platformio                           # ya: pip install --user platformio
+cp include/secrets.example.h include/secrets.h    # WIFI_SSID / WIFI_PASS (+ optional TS_AUTHKEY) daalo
 ```
 
-### Per-OS ek-baar ka jhanjhat
-
-Yeh repo se theek nahi ho sakta — USB-TTL adapter OS-level cheez hai:
-
-- **Windows / purana macOS** — adapter ka driver install karo (CH340 ya CP2102,
-  jo bhi chip ho). Driver ke bina port hi nahi dikhega.
-- **macOS (naya)** — kuch nahi karna, CH340/CP2102 built-in hai.
-- **Linux** — port dikhega par permission denied aayega. Neeche wala block ek
-  baar chalao, phir logout-login.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/master/platformio/assets/system/99-platformio-udev.rules \
-  | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
-sudo udevadm control --reload-rules && sudo udevadm trigger
-sudo usermod -aG dialout,plugdev "$USER"
-```
+`include/secrets.h` `.gitignore` mein hai, GitHub pe kabhi nahi jaati. WiFi 2.4 GHz wala hona chahiye.
 
 ## Roz ka kaam
 
 ```bash
-pio run                     # build (default_envs wala board)
-pio run -t upload           # build + flash (port khud dhoondhta hai)
-pio device monitor          # serial log, 115200
-pio device list             # port dikhta nahi? yeh chalao
+pio run -t upload       # build + flash (pehla build ~13 min: poora ESP-IDF compile hota hai)
+pio device monitor      # serial log: board ka "USB" port, "UART" wala nahi
 ```
 
-Chhote naam chahiye to `make` (Makefile wahi `pio` commands chalata hai):
+## Use
+
+Browser: `http://photodrive.local/` → folder listing.
 
 ```bash
-make                        # build
-make flash                  # build + flash
-make monitor                # serial log
-make help                   # saare commands
-make flash ENV=esp32_dev    # ek baar ke liye dusra board
+curl -T photo.jpg http://photodrive.local/PhotoDrive/photo.jpg           # upload
+curl -X PROPFIND -H "Depth: 1" http://photodrive.local/PhotoDrive/       # list (WebDAV XML)
+curl -X MKCOL http://photodrive.local/Trip                               # naya folder
+curl -X DELETE http://photodrive.local/PhotoDrive/photo.jpg              # delete
 ```
 
-## Wi-Fi setup (ek baar)
+macOS Finder (Go → Connect to Server → `http://photodrive.local/`) read-only mount karta hai.
+Abhi password nahi hai: sirf ghar ke WiFi pe use karo.
 
-Wi-Fi ka naam/password `include/secrets.h` mein jata hai. Ye file `.gitignore`
-mein hai — GitHub pe kabhi nahi jaati.
+**Tailscale (optional):** `include/secrets.h` mein `TS_AUTHKEY` daalo. Device tailnet join karta hai
+([MicroLink](https://github.com/CamM2325/microlink), beta) aur wahi server `http://<100.x.y.z>/` pe milta hai.
+Address serial log mein print hota hai.
 
-```bash
-cp include/secrets.example.h include/secrets.h   # phir apna WIFI_SSID / WIFI_PASS daalo
-make flash                                       # build + flash
-make monitor                                     # IP address yahan print hoga
-```
+## Files
 
-Browser mein `http://<woh-IP>/` kholo (same Wi-Fi pe) → "hello from my ESP8266".
-
-## Board switch
-
-`platformio.ini` ke top pe:
-
-```ini
-[platformio]
-default_envs = nodemcu
-```
-
-Available: `esp01_usb` `esp01_ota` `nodemcu` `esp32_dev` `uno`
-
-Ek baar ke liye badalna hai to file chhedne ki zaroorat nahi:
-
-```bash
-pio run -e esp32_dev -t upload
-```
-
-## Naya board add karna
-
-`platformio.ini` mein ek block paste karo, bas:
-
-```ini
-[env:mera_board]
-platform = espressif32@6.9.0
-board = <pio board id>          ; pio boards <search> se milega
-build_flags =
-    ${env.build_flags}
-    -DBOARD_ESP32               ; ESP8266 / ESP32 / AVR - koi ek
-    -DLED_PIN=2
-    -DLED_ACTIVE_LOW=0
-```
-
-Note: `src/main.cpp` abhi ESP8266-only hai (`ESP8266WiFi.h` sirf ESP8266 core
-mein aata hai).
-
-## ESP-01 flash karne ka jugaad
-
-ESP-01 pe USB nahi hai. Chahiye USB-TTL adapter (CH340 / CP2102) **3.3V pe**:
-
-| ESP-01 | Adapter |
+| File | Kya hai |
 | --- | --- |
-| VCC | 3.3V (5V se chip mar jayega) |
-| GND | GND |
-| TX | RX |
-| RX | TX |
-| GPIO0 | GND — **sirf flash ke waqt** |
+| `platformio.ini` | Board, framework, build flags |
+| `sdkconfig.defaults` | ESP-IDF settings (WiFi/TCP buffers, PSRAM, long file names). Settings yahin badlo |
+| `src/main.cpp` | Poora firmware (WebDAV server) |
+| `src/idf_component.yml` | ESP-IDF components (MicroLink) |
+| `dependencies.lock` | Component versions pinned |
+| `default_16MB.csv` | Flash partition table |
 
-Sequence: GPIO0 ko GND se joda → power on → `pio run -t upload` → GPIO0 hatao →
-power cycle → `pio device monitor`.
+Build apne aap banata hai (git mein nahi jaate): `.pio/`, `managed_components/`, `sdkconfig.s3pro`.
+`sdkconfig.defaults` badla par asar nahi dikha? `sdkconfig.s3pro` delete karke dobara build karo.
 
-## OTA (WiFi se flash)
+## Editor
 
-Pehla flash USB se hi hoga. Uske baad:
-
-```bash
-pio run -e esp01_ota -t upload --upload-port 192.168.1.50
-```
-
-## Folder structure
-
-Standard PlatformIO layout — `pio project init` bhi yahi banata hai
-([docs](https://docs.platformio.org/en/latest/core/userguide/project/cmd_init.html)):
-
-| Path | Kya hai |
-| --- | --- |
-| `platformio.ini` | Project config: boards, flags |
-| `src/` | Apna code (`main.cpp`) |
-| `include/` | Header files (`.h`) jo `src/` ke files share karte hain |
-| `lib/` | Apni private libraries, har library alag folder mein (`lib/Led/`, `lib/Timer/`) |
-| `test/` | Tests (PlatformIO Test Runner) |
-| `.pio/` | Build output — khud banta hai, git mein nahi jata |
+VS Code / Antigravity IDE: [pioarduino IDE](https://open-vsx.org/extension/pioarduino/pioarduino-ide)
+extension, IntelliSense engine `clangd`. Repo folder hi kholo (root mein `platformio.ini` hai).
