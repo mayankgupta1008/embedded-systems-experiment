@@ -1,0 +1,2 @@
+# LF line endings in the repo and on checkout, on every OS (same rule as meshtastic/firmware).
+* text=auto eol=lf

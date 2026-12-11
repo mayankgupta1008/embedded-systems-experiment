@@ -1,0 +1,29 @@
+# PlatformIO's official GitHub Actions recipe (https://docs.piolabs.com/guides/ci/github-actions),
+# plus one step: a placeholder include/secrets.h, because the real one is gitignored.
+name: PlatformIO CI
+
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+          key: ${{ runner.os }}-pio
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+
+      - name: Placeholder secrets.h
+        run: cp include/secrets.example.h include/secrets.h
+
+      - name: Build PlatformIO Project
+        run: pio run
