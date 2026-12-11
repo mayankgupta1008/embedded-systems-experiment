@@ -21,3 +21,7 @@ Short log: what was chosen, and why. Newest last.
    (docs.docker.com/desktop/troubleshoot-and-support/faqs/general/), and Espressif's IDF Docker image docs say
    USB passthrough works only on Linux hosts. PlatformIO's official CI recipe needs no Docker
    (docs.piolabs.com/guides/ci/github-actions). Revisit for a companion-app backend or Linux teammates.
+9. **ESP-IDF components for firmware modules** (Dec 2026). `src/main.cpp` remains the thin application entry point;
+   `components/storage_sd`, `components/webdav_server`, and `components/network_vpn` each own their `.cpp`, public
+   headers under `include/`, `CMakeLists.txt`, and declared dependencies. This matches ESP-IDF's component model and
+   creates build boundaries without changing runtime behavior.

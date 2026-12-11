@@ -12,14 +12,14 @@ sab aise hi), aur firmware ke alawa cheezon ke liye alag top-level folders. Proo
 | Path | Kya hai |
 | --- | --- |
 | `platformio.ini` | Board, framework, build flags |
-| `src/` | Firmware code (`main.cpp`) + ESP-IDF component files (`CMakeLists.txt`, `idf_component.yml`) |
+| `src/` | Application entry point (`main.cpp`) and its CMake registration |
+| `components/` | ESP-IDF components: `storage_sd`, `webdav_server`, and `network_vpn`; each owns its source, public headers, CMake file, and dependencies |
 | `include/` | Headers. `secrets.example.h` template hai; asli `secrets.h` gitignored |
 | `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, `default_16MB.csv` | Hybrid Arduino + ESP-IDF build ki files. PlatformIO inhe project root se padhta hai |
 | `tools/` | Host scripts: `dav_test.py` (WebDAV checks), `serial_tail.py` (serial log, board reset nahi hota) |
 | `docs/` | `hardware.md` (board, pins, speeds), `decisions.md` (kya kyun choose kiya) |
-| `software/` | Companion app (planned) |
 | `Makefile` | Shortcuts (`make help`) |
-| `.github/workflows/firmware.yml` | CI: har push pe build (PlatformIO ka official recipe) |
+| `.github/workflows/firmware.yml` | CI: har push/PR pe build (PlatformIO ka official recipe) |
 
 Build apne aap banata hai (git mein nahi jaate): `.pio/`, `managed_components/`, `sdkconfig.s3pro`.
 `sdkconfig.defaults` badla par asar nahi dikha? `sdkconfig.s3pro` delete karke dobara build karo.
@@ -73,6 +73,6 @@ CI bhi bina Docker ke chalta hai. Details + links: `docs/decisions.md`.
 
 ## Naye project ke liye template
 
-Copy karo: `platformio.ini`, `src/`, `include/secrets.example.h`, `.gitignore`, `.gitattributes`,
+Copy karo: `platformio.ini`, `src/`, `components/`, `include/secrets.example.h`, `.gitignore`, `.gitattributes`,
 `.vscode/extensions.json`, `.github/`, `Makefile`, `CLAUDE.md`, `README.md`, aur zaroorat ho to `tools/`, `docs/`.
 ESP-IDF hybrid build na ho to `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, partition CSV nahi chahiye.

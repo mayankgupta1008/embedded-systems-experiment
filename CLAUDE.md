@@ -5,13 +5,14 @@ convention: `platformio.ini` at the repo root (as in WLED, Tasmota, meshtastic/f
 extra top-level folders for the non-firmware parts. Evidence: docs/decisions.md.
 
 ## Layout
-- `platformio.ini`, `src/`, `include/`: PlatformIO project. pioarduino platform 55.03.313 = Arduino core 3.3.13 on
+- `platformio.ini`, `src/`, `components/`, `include/`: PlatformIO project. pioarduino platform 55.03.313 = Arduino core 3.3.13 on
   ESP-IDF 5.5.6, built hybrid (`framework = arduino, espidf`), so all of ESP-IDF compiles from source (slow cold build).
+  `src/main.cpp` is the thin application entry point; `components/` contains the ESP-IDF components
+  `storage_sd`, `webdav_server`, and `network_vpn`, each with its own public headers and CMake dependencies.
 - `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, `default_16MB.csv`: ESP-IDF side of the hybrid build.
   PlatformIO reads them from the project root, so they stay here.
 - `tools/` host-side Python: `dav_test.py` (stdlib only), `serial_tail.py` (needs pyserial).
 - `docs/` `hardware.md` (board, pins, measured speeds), `decisions.md` (what was chosen, and why).
-- `software/` companion app (planned).
 - `.github/workflows/firmware.yml` CI build (PlatformIO's official recipe).
 
 ## Commands

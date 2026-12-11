@@ -1,8 +1,10 @@
 # PlatformIO's official GitHub Actions recipe (https://docs.piolabs.com/guides/ci/github-actions),
-# plus one step: a placeholder include/secrets.h, because the real one is gitignored.
+# plus a placeholder include/secrets.h because the real one is gitignored.
 name: PlatformIO CI
 
-on: [push]
+on:
+  push:
+  pull_request:
 
 jobs:
   build:
