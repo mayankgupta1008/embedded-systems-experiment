@@ -1,2 +1,0 @@
-dependencies:
-  camm2325/microlink: "^2.3.0"  # Tailscale-compatible VPN client (beta), used only when TS_AUTHKEY is set
