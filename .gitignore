@@ -11,6 +11,7 @@ sdkconfig.*
 
 # Secrets, in any folder (template: include/secrets.example.h)
 secrets.h
+secrets.hpp
 .env
 .envrc
 
