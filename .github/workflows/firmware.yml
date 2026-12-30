@@ -1,5 +1,5 @@
 # PlatformIO's official GitHub Actions recipe (https://docs.piolabs.com/guides/ci/github-actions),
-# plus a placeholder include/secrets.h because the real one is gitignored.
+# plus a placeholder include/secrets.hpp because the real one is gitignored.
 name: PlatformIO CI
 
 on:
@@ -24,8 +24,8 @@ jobs:
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
-      - name: Placeholder secrets.h
-        run: cp include/secrets.example.h include/secrets.hpp
+      - name: Placeholder secrets.hpp
+        run: cp include/secrets.example.hpp include/secrets.hpp
 
       - name: Build PlatformIO Project
         run: pio run
