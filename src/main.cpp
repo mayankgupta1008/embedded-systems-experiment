@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 #include "network_vpn.hpp"
-#include "secrets.h"  // WIFI_SSID, WIFI_PASS (+ optional TS_AUTHKEY) — gitignored
+#include "secrets.hpp"  // WIFI_SSID, WIFI_PASS (+ optional TS_AUTHKEY) — gitignored
 #include "storage_sd.hpp"
 #include "webdav_server.hpp"
 
