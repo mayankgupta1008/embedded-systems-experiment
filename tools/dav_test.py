@@ -1,5 +1,5 @@
 """WebDAV smoke test for the photodrive firmware. Usage: python -I dav_test.py <host> [MB]"""
-import base64, hashlib, http.client, os, pathlib, re, sys, time
+import base64, hashlib, http.client, os, pathlib, re, socket, sys, time
 
 host = sys.argv[1]
 mb = int(sys.argv[2]) if len(sys.argv) > 2 else 20
@@ -60,9 +60,20 @@ check("HEAD old name -> 404", req("HEAD", "/davtest/test.bin")[0] == 404)
 check("HEAD new name -> 200", req("HEAD", "/davtest/renamed%20file.bin")[0] == 200)
 
 long_name = "IMG_20261210_123456 very long file name for LFN check.jpg"
-s, _, _ = req("PUT", "/davtest/" + long_name.replace(" ", "%20"), body=b"hello")
+photo = "/davtest/" + long_name.replace(" ", "%20")
+s, _, _ = req("PUT", photo, body=b"hello")
 s2, _, x = req("PROPFIND", "/davtest", headers={"Depth": "1"})
 check("PUT long name + PROPFIND shows it", s == 201 and long_name.replace(" ", "%20") in x.decode(), f"{s} {s2}")
+
+with socket.create_connection((host, 80), timeout=60) as c:  # upload of the same name, breaks after 4 of 1000 bytes
+    c.sendall(f"PUT {photo} HTTP/1.1\r\nHost: {host}\r\nAuthorization: {login}\r\nContent-Length: 1000\r\n\r\nhalf".encode())
+    c.shutdown(socket.SHUT_WR)
+    c.recv(100)  # wait until the server has noticed
+s, _, x = req("GET", photo)
+check("broken upload keeps the old file", s == 200 and x == b"hello", str(s))
+s, _, _ = req("PUT", photo, body=b"new")
+check("PUT over an existing file -> 204, new content", s == 204 and req("GET", photo)[2] == b"new", str(s))
+check("no .uploading file left", b".uploading" not in req("GET", "/davtest")[2])
 
 s, _, _ = req("PUT", "/davtest/test.bin/../../x", body=b"x")
 check("path with .. rejected", s == 400, str(s))

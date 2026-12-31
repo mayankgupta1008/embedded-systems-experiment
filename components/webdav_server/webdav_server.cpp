@@ -402,8 +402,10 @@ esp_err_t WebDavServer::onPut(httpd_req_t *r) {
     httpd_send(r, "HTTP/1.1 100 Continue\r\n\r\n", 25);
   }
 
+  // The old file stays until the new one is complete.
+  const std::string part = path + ".uploading";
   storage::FatFile file;
-  if (!file.openWriteTruncate(path)) return sendStatus(r, "409 Conflict");
+  if (!file.openWriteTruncate(part)) return sendStatus(r, "409 Conflict");
 
   std::size_t left = r->content_len;
   std::size_t fill = 0;
@@ -433,9 +435,13 @@ esp_err_t WebDavServer::onPut(httpd_req_t *r) {
 
   ok = file.close() && ok;
   if (!ok) {
-    storage_.unlink(path);
+    storage_.unlink(part);
     sendStatus(r, "500 Internal Server Error");
     return ESP_FAIL;
+  }
+  if (existed) storage_.unlink(path);  // FatFs does not rename over an existing file
+  if (storage_.rename(part, path) != storage::FsStatus::Ok) {
+    return sendStatus(r, "500 Internal Server Error");  // the complete new file stays as .uploading
   }
 
   const uint32_t ms =

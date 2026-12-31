@@ -36,6 +36,24 @@ FsStatus mapFresult(FRESULT fr) {
   }
 }
 
+// A restart in the middle of a write leaves the card waiting for the rest of a block (512 + 2 CRC bytes); until then
+// it takes our commands as data. Send the rest (the card rejects it: wrong CRC), then the token that ends a write.
+void finishInterruptedWrite() {
+  pinMode(kSdCsPin, OUTPUT);
+  SPI.beginTransaction(SPISettings(400'000, MSBFIRST, SPI_MODE0));
+  digitalWrite(kSdCsPin, LOW);
+  bool answered = false;  // a card that waits for nothing stays silent (0xFF)
+  for (int i = 0; i < 515; ++i) {
+    const uint8_t answer = SPI.transfer(0xFF);
+    if (answer != 0xFF && !answered) ESP_LOGW(kTag, "Finished an interrupted write: 0x%02x after %d bytes", answer, i);
+    answered |= answer != 0xFF;
+  }
+  SPI.transfer(0xFD);
+  SPI.transfer(0xFF);
+  digitalWrite(kSdCsPin, HIGH);
+  SPI.endTransaction();
+}
+
 }  // namespace
 
 FatFile::~FatFile() {
@@ -85,6 +103,7 @@ bool FatFile::close() {
 
 bool SdStorage::mount() {
   SPI.begin(kSdSckPin, kSdMisoPin, kSdMosiPin, kSdCsPin);
+  finishInterruptedWrite();
   mounted_ =
       SD.begin(kSdCsPin, SPI, kSdSpiFreqHz, kSdMountPath, kSdMaxOpenFiles, kSdFormatIfEmpty);
   if (!mounted_) {
