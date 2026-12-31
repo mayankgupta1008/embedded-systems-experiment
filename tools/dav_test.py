@@ -26,7 +26,7 @@ s, h, _ = req("OPTIONS", "/")
 check("OPTIONS", s == 200 and h.get("DAV") == "1", f"{s} DAV={h.get('DAV')}")
 
 for m in ("GET", "HEAD", "PROPFIND", "PUT", "MKCOL", "MOVE", "DELETE"):
-    s, _, _ = req(m, "/davtest_login", headers={"Authorization": "Basic d3Jvbmc6d3Jvbmc="})
+    s, _, _ = req(m, "/davtest_login", headers={"Authorization": "Basic wrong"})
     check(f"{m} with a wrong password -> 401", s == 401, str(s))
 req("DELETE", "/davtest")  # leftovers from an earlier run
 s, _, _ = req("MKCOL", "/davtest")
