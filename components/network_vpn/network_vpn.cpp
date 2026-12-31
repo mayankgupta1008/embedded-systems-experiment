@@ -7,10 +7,13 @@
 #include <esp_log.h>
 #include <microlink.h>
 
+#include "wifi_setup.hpp"
+
 namespace photodrive::network {
 namespace {
 
 constexpr const char *kTag = "network_vpn";
+constexpr uint32_t kOfflineRestartMs = 120'000;
 
 }  // namespace
 
@@ -24,14 +27,8 @@ bool NetworkVpn::start(const NetworkConfig &cfg) {
   WiFi.useStaticBuffers(true);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
-  WiFi.begin(cfg.wifi_ssid, cfg.wifi_pass);
-
-  const bool wifi_ok = (WiFi.waitForConnectResult(cfg.wifi_timeout_ms) == WL_CONNECTED);
-  if (!wifi_ok) {
-    ESP_LOGW(kTag, "WiFi connect failed (2.4 GHz network? check SSID/password)");
-  } else {
-    ESP_LOGI(kTag, "IP %s", WiFi.localIP().toString().c_str());
-  }
+  wifi_setup::connect(cfg.wifi_ssid, cfg.wifi_pass, cfg.wifi_timeout_ms);  // returns only when connected
+  ESP_LOGI(kTag, "IP %s", WiFi.localIP().toString().c_str());
 
   configTime(cfg.gmt_offset_sec, cfg.daylight_offset_sec, cfg.ntp_server);
   if (cfg.hostname != nullptr) {
@@ -52,10 +49,14 @@ bool NetworkVpn::start(const NetworkConfig &cfg) {
     }
   }
 
-  return wifi_ok;
+  return true;
 }
 
 void NetworkVpn::poll() {
+  // Carried to another place? Start over: known networks first, then the setup page.
+  if (isWifiConnected()) last_online_ms_ = millis();
+  if (millis() - last_online_ms_ > kOfflineRestartMs) ESP.restart();
+
   if (ml_ == nullptr) return;
   const uint32_t ip = microlink_is_connected(ml_) ? microlink_get_vpn_ip(ml_) : 0;
   if (ip != last_vpn_ip_) {

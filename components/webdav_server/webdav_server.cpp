@@ -12,6 +12,7 @@
 #include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_timer.h>
+#include <mbedtls/base64.h>
 
 namespace photodrive::webdav {
 namespace {
@@ -190,8 +191,15 @@ WebDavServer::WebDavServer(storage::SdStorage &storage) : storage_(storage) {}
 
 WebDavServer::~WebDavServer() { stop(); }
 
-bool WebDavServer::start() {
+bool WebDavServer::start(const char *user, const char *password) {
   if (server_ != nullptr) return true;
+
+  const std::string plain = std::string(user) + ":" + password;
+  std::string base64(plain.size() * 4 / 3 + 4, '\0');
+  std::size_t len = 0;
+  mbedtls_base64_encode(reinterpret_cast<unsigned char *>(base64.data()), base64.size(), &len,
+                        reinterpret_cast<const unsigned char *>(plain.data()), plain.size());
+  login_ = "Basic " + base64.substr(0, len);
 
   io_buf_size_ = kIoBufferBytes;
   io_buf_ = static_cast<char *>(
@@ -256,6 +264,13 @@ void WebDavServer::stop() {
 
 bool WebDavServer::preparePath(httpd_req_t *r, std::string &fat_path,
                                const char *root_reject_status, esp_err_t &err_out) const {
+  char login[160] = {};
+  httpd_req_get_hdr_value_str(r, "Authorization", login, sizeof(login));
+  if (login_ != login) {
+    httpd_resp_set_hdr(r, "WWW-Authenticate", "Basic realm=\"photodrive\"");
+    err_out = sendStatus(r, "401 Unauthorized");
+    return false;
+  }
   if (!storage_.isMounted()) {
     err_out = sendStatus(r, "503 Service Unavailable");
     return false;
@@ -452,7 +467,9 @@ esp_err_t WebDavServer::onMkcol(httpd_req_t *r) {
 }
 
 esp_err_t WebDavServer::onMove(httpd_req_t *r) {
-  if (!storage_.isMounted()) return sendStatus(r, "503 Service Unavailable");
+  std::string from;
+  esp_err_t err = ESP_OK;
+  if (!preparePath(r, from, "400 Bad Request", err)) return err;
 
   char dest[kMoveDestMaxBytes] = {};
   if (httpd_req_get_hdr_value_str(r, "Destination", dest, sizeof(dest)) != ESP_OK) {
@@ -460,10 +477,8 @@ esp_err_t WebDavServer::onMove(httpd_req_t *r) {
   }
 
   const std::string dest_path = extractDestinationPath(dest);
-  std::string from;
   std::string to;
-  if (dest_path.empty() || !uriToFatPath(r->uri, from) || !uriToFatPath(dest_path, to) ||
-      from == "0:/" || to == "0:/") {
+  if (dest_path.empty() || !uriToFatPath(dest_path, to) || to == "0:/") {
     return sendStatus(r, "400 Bad Request");
   }
   if (isMovePathConflict(from, to)) return sendStatus(r, "403 Forbidden");

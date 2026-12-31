@@ -21,8 +21,8 @@ class WebDavServer {
   WebDavServer(const WebDavServer &) = delete;
   WebDavServer &operator=(const WebDavServer &) = delete;
 
-  /// Start the HTTP/WebDAV server and register all route handlers.
-  bool start();
+  /// Start the HTTP/WebDAV server and register all route handlers. Requests need this login.
+  bool start(const char *user, const char *password);
   void stop();
   bool isRunning() const { return server_ != nullptr; }
 
@@ -51,6 +51,7 @@ class WebDavServer {
   httpd_handle_t server_ = nullptr;
   char *io_buf_ = nullptr;
   std::size_t io_buf_size_ = 0;
+  std::string login_;  // expected "Authorization" header
 };
 
 }  // namespace photodrive::webdav

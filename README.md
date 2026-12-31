@@ -13,7 +13,7 @@ sab aise hi), aur firmware ke alawa cheezon ke liye alag top-level folders. Proo
 | --- | --- |
 | `platformio.ini` | Board, framework, build flags |
 | `src/` | Application entry point (`main.cpp`) and its CMake registration |
-| `components/` | ESP-IDF components: `storage_sd`, `webdav_server`, and `network_vpn`; each owns its source, public headers, CMake file, and dependencies |
+| `components/` | ESP-IDF components: `storage_sd`, `webdav_server`, `network_vpn`, and `wifi_setup`; each owns its source, public headers, CMake file, and dependencies |
 | `include/` | Headers. `secrets.example.h` template hai; asli `secrets.h` gitignored |
 | `CMakeLists.txt`, `sdkconfig.defaults`, `dependencies.lock`, `default_16MB.csv` | Hybrid Arduino + ESP-IDF build ki files. PlatformIO inhe project root se padhta hai |
 | `tools/` | Host scripts: `dav_test.py` (WebDAV checks), `serial_tail.py` (serial log, board reset nahi hota) |
@@ -54,7 +54,10 @@ curl -X DELETE http://photodrive.local/PhotoDrive/photo.jpg              # delet
 ```
 
 macOS Finder (Go → Connect to Server → `http://photodrive.local/`) read-only mount karta hai.
-Abhi password nahi hai: sirf ghar ke WiFi pe use karo.
+Login: `DRIVE_USER` / `DRIVE_PASS` (`include/secrets.hpp`). HTTP hai, encrypted nahi: bahar sirf Tailscale se kholo.
+
+**Nayi jagah ka WiFi (bina flash ke):** koi pehchaana WiFi na mile to board `photodrive-setup` naam ka open WiFi kholta
+hai. Phone se judo, page apne aap khulta hai (na khule to `http://192.168.4.1/`). WiFi chuno, password daalo; last 5 yaad rehte hain.
 
 **Tailscale (optional):** `include/secrets.h` mein `TS_AUTHKEY` daalo. Device tailnet join karta hai
 ([MicroLink](https://github.com/CamM2325/microlink), beta) aur wahi server `http://<100.x.y.z>/` pe milta hai.

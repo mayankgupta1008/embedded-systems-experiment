@@ -28,7 +28,7 @@ void setup() {
 #endif
 
   g_network.start(net_cfg);
-  g_webdav.start();
+  g_webdav.start(DRIVE_USER, DRIVE_PASS);
 }
 
 void loop() {

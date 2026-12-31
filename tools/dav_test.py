@@ -1,13 +1,15 @@
 """WebDAV smoke test for the photodrive firmware. Usage: python -I dav_test.py <host> [MB]"""
-import hashlib, http.client, os, re, sys, time
+import base64, hashlib, http.client, os, pathlib, re, sys, time
 
 host = sys.argv[1]
 mb = int(sys.argv[2]) if len(sys.argv) > 2 else 20
+secrets = dict(re.findall(r'#define\s+(DRIVE_\w+)[\s\\]+"(.*)"', (pathlib.Path(__file__).parents[1] / "include/secrets.hpp").read_text()))
+login = "Basic " + base64.b64encode(f"{secrets['DRIVE_USER']}:{secrets['DRIVE_PASS']}".encode()).decode()
 
 
 def req(method, path, body=None, headers=None):
     c = http.client.HTTPConnection(host, 80, timeout=600)  # py3.5+: sendall timeout = whole upload
-    c.request(method, path, body=body, headers=headers or {})
+    c.request(method, path, body=body, headers={"Authorization": login, **(headers or {})})
     r = c.getresponse()
     data = r.read()
     c.close()
@@ -23,6 +25,9 @@ def check(name, cond, extra="", soft=False):
 s, h, _ = req("OPTIONS", "/")
 check("OPTIONS", s == 200 and h.get("DAV") == "1", f"{s} DAV={h.get('DAV')}")
 
+for m in ("GET", "HEAD", "PROPFIND", "PUT", "MKCOL", "MOVE", "DELETE"):
+    s, _, _ = req(m, "/davtest_login", headers={"Authorization": "Basic d3Jvbmc6d3Jvbmc="})
+    check(f"{m} with a wrong password -> 401", s == 401, str(s))
 req("DELETE", "/davtest")  # leftovers from an earlier run
 s, _, _ = req("MKCOL", "/davtest")
 check("MKCOL /davtest", s == 201, str(s))

@@ -7,6 +7,7 @@ idf_component_register(
     esp_timer
     heap
     log
+    mbedtls
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Wno-unused-parameter)

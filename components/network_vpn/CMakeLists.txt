@@ -4,6 +4,7 @@ idf_component_register(
   PRIV_REQUIRES
     framework-arduinoespressif32
     camm2325__microlink
+    wifi_setup
     log
 )
 

@@ -14,7 +14,7 @@ struct NetworkConfig {
   const char *ntp_server = "pool.ntp.org";
   long gmt_offset_sec = 19800;  // IST (UTC+5:30)
   int daylight_offset_sec = 0;
-  uint32_t wifi_timeout_ms = 20'000;
+  uint32_t wifi_timeout_ms = 30'000;  // then the WiFi setup page opens
 };
 
 /// Manages Wi-Fi station mode, SNTP time sync, mDNS, and optional Tailscale (MicroLink).
@@ -35,6 +35,7 @@ class NetworkVpn {
  private:
   microlink_s *ml_ = nullptr;
   uint32_t last_vpn_ip_ = 0;
+  uint32_t last_online_ms_ = 0;
 };
 
 }  // namespace photodrive::network
